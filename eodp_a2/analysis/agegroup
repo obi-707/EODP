@@ -1,0 +1,61 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import re
+
+
+def age_order(series: pd.Series):
+    """Return a categorical order for agegroup like '15->19', '20->24', '65->69', '70->74', '75->79', '80+'."""
+    def key(s):
+        if pd.isna(s):
+            return (999, 999)
+        s = str(s).strip()
+        m = re.match(r"(\d+)\s*[-–>]+\s*(\d+)", s)  # '25->29' or '25-29'
+        if m:
+            return (int(m.group(1)), int(m.group(2)))
+        m2 = re.match(r"(\d+)\s*\+", s)            # '80+'
+        if m2:
+            a = int(m2.group(1))
+            return (a, 999)
+        return (998, 998)
+    uniq = sorted(series.dropna().unique(), key=key)
+    return pd.api.types.CategoricalDtype(categories=uniq, ordered=True)
+
+def task4_2_by_age_combined():
+  
+    usecols = ["agegroup", "journey_weight"]
+    jte = pd.read_csv("/course/journey_to_education.csv", usecols=usecols)
+    jtw = pd.read_csv("/course/journey_to_work.csv", usecols=usecols)
+
+    jte["Dataset"] = "Education"
+    jtw["Dataset"] = "Work"
+
+    all_data = pd.concat([jte, jtw], ignore_index=True)
+
+    all_data = all_data.dropna(subset=["agegroup"])
+
+    age_dtype = age_order(all_data["agegroup"])
+    all_data["agegroup"] = all_data["agegroup"].astype(age_dtype)
+
+    counts = (
+        all_data.groupby(["agegroup", "Dataset"], as_index=False)["journey_weight"]
+        .sum()
+        .rename(columns={"journey_weight": "weighted_journeys"})
+    )
+
+    sns.set_theme(style="whitegrid")
+    plt.figure(figsize=(10, 6))
+    sns.barplot(
+        data=counts,
+        x="agegroup",
+        y="weighted_journeys",
+        hue="Dataset"
+    )
+
+    plt.title("Weighted journeys by age group (Education vs Work)")
+    plt.xlabel("Age group")
+    plt.ylabel("Weighted journeys")
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+    plt.savefig("task4_2_agegroup_combined.png", dpi=180)
+    plt.close()
