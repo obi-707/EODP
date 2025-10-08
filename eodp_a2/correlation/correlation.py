@@ -194,6 +194,10 @@ def correlation_heatmap():
     data['owndwell_encoded'] = pd.factorize(data['owndwell'])[0]
     data['hhinc_category_encoded'] = pd.factorize(data['hhinc_category'])[0]
 
+    # Handle totalbikes and totalvehs - convert to numeric, treating 'Missing/Refused' as NaN
+    data['totalbikes_numeric'] = pd.to_numeric(data['totalbikes'], errors='coerce')
+    data['totalvehs_numeric'] = pd.to_numeric(data['totalvehs'], errors='coerce')
+
     # One-hot encode transport_mode (creates binary columns for each mode)
     transport_dummies = pd.get_dummies(data['transport_mode'], prefix='transport')
 
@@ -202,7 +206,7 @@ def correlation_heatmap():
         data[['hhsize', 'sex_encoded', 'carlicence_encoded',
               'anywork_encoded', 'studying_encoded', 'mainact_encoded',
               'dwelltype_encoded', 'owndwell_encoded', 'hhinc_category_encoded',
-              'totalbikes', 'totalvehs']],
+              'totalbikes_numeric', 'totalvehs_numeric']],
         transport_dummies
     ], axis=1)
 
@@ -261,12 +265,16 @@ def pearson_correlation():
     # One-hot encode transport_mode
     transport_dummies = pd.get_dummies(data['transport_mode'], prefix='transport')
 
+    # Convert bike and vehicle counts to numeric values (coerce Missing/Refused to NaN)
+    data['totalbikes_numeric'] = pd.to_numeric(data['totalbikes'], errors='coerce')
+    data['totalvehs_numeric'] = pd.to_numeric(data['totalvehs'], errors='coerce')
+
     # Combine with demographic features
     analysis_data = pd.concat([
         data[['hhsize', 'sex_encoded', 'carlicence_encoded',
               'anywork_encoded', 'studying_encoded', 'mainact_encoded',
               'dwelltype_encoded', 'owndwell_encoded', 'hhinc_category_encoded',
-              'persinc_category_encoded', 'totalbikes', 'totalvehs']],
+              'persinc_category_encoded', 'totalbikes_numeric', 'totalvehs_numeric']],
         transport_dummies
     ], axis=1)
 
@@ -281,7 +289,7 @@ def pearson_correlation():
     demographic_features = ['hhsize', 'sex_encoded', 'carlicence_encoded',
                            'anywork_encoded', 'studying_encoded', 'mainact_encoded',
                            'dwelltype_encoded', 'owndwell_encoded', 'hhinc_category_encoded',
-                           'persinc_category_encoded', 'totalbikes', 'totavehs']
+                           'persinc_category_encoded', 'totalbikes_numeric', 'totalvehs_numeric']
 
     transport_modes = [col for col in analysis_data.columns if col.startswith('transport_')]
 
@@ -342,6 +350,7 @@ def pearson_correlation():
     return pearson_df
 
 
-# Run all analyses
-chi_square_test()
-mutual_information_analysis()
+if __name__ == "__main__":
+    # Run selected analyses when executing the script directly
+    chi_square_test()
+    mutual_information_analysis()
